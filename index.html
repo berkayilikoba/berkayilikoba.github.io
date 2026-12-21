@@ -29,8 +29,11 @@
     inset: 0;
     background: rgba(4, 2, 3, 0.88);
     display: flex;
+    flex-direction: column;
     align-items: center;
     justify-content: center;
+    gap: 18px;
+    padding: 24px;
     z-index: 10;
     transition: opacity 0.45s ease;
   }
@@ -38,14 +41,22 @@
     opacity: 0;
     pointer-events: none;
   }
+  #startPrompt {
+    color: #ffe4f2;
+    font-size: 16px;
+    text-align: center;
+    letter-spacing: 0.04em;
+    max-width: 420px;
+    line-height: 1.5;
+  }
   #startBtn {
     background: rgba(255, 105, 170, 0.10);
     color: #ffe4f2;
     border: 1px solid rgba(255, 105, 170, 0.55);
-    padding: 14px 36px;
+    padding: 14px 32px;
     font-family: inherit;
-    font-size: 16px;
-    letter-spacing: 0.14em;
+    font-size: 15px;
+    letter-spacing: 0.12em;
     cursor: pointer;
     box-shadow: 0 0 22px rgba(255, 105, 170, 0.25);
     transition: background 0.2s ease, box-shadow 0.2s ease, transform 0.15s ease;
@@ -61,7 +72,8 @@
 </head>
 <body>
 <div id="startOverlay">
-  <button id="startBtn" type="button">BAŞLA</button>
+  <p id="startPrompt">sevgilimi çok seviyorum kabul ediyorsan butona bas</p>
+  <button id="startBtn" type="button">okudum kabul ediyorum</button>
 </div>
 <canvas id="sceneCanvas"></canvas>
 <script>
