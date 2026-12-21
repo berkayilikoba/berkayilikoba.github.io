@@ -46,7 +46,7 @@
     font-size: 16px;
     text-align: center;
     letter-spacing: 0.04em;
-    max-width: 420px;
+    max-width: 440px;
     line-height: 1.5;
   }
   #startBtn {
@@ -108,6 +108,7 @@
   const canvas = document.getElementById("sceneCanvas");
   const ctx = canvas.getContext("2d", { alpha: false });
   const startOverlay = document.getElementById("startOverlay");
+  const startPrompt = document.getElementById("startPrompt");
   const startBtn = document.getElementById("startBtn");
   const afterBloomMessage = document.getElementById("afterBloomMessage");
 
@@ -1597,6 +1598,7 @@
   let startTime = null;
   let lastFrame = 0;
   let started = false;
+  let confirmStep = 0;
 
   function resize() {
     const vw = window.innerWidth;
@@ -1624,7 +1626,13 @@
     requestAnimationFrame(loop);
   }
 
-  function startAnimation() {
+  function handleStartClick() {
+    if (confirmStep === 0) {
+      confirmStep = 1;
+      startPrompt.textContent = "bak emin misin eğer kabul edersen sonsuza kadar sevgilinle yaşamak zorunda kalırsın";
+      startBtn.textContent = "evet kesinlikle kabul ediyorum";
+      return;
+    }
     if (started) return;
     started = true;
     afterBloomMessage.classList.remove("visible");
@@ -1635,7 +1643,7 @@
   }
 
   window.addEventListener("resize", resize);
-  startBtn.addEventListener("click", startAnimation);
+  startBtn.addEventListener("click", handleStartClick);
   canvas.addEventListener("click", () => {
     if (started) {
       afterBloomMessage.classList.remove("visible");
