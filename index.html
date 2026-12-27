@@ -1030,7 +1030,8 @@
   }
 
   function createEngine(width, height) {
-    const k = width / BASE_W;
+    const sceneW = Math.min(width, height * BASE_W / BASE_H);
+    const k = sceneW / BASE_W;
     const charSize = Math.max(6, Math.round(7.5 * k));
     const lineHeight = Math.max(1, Math.round(charSize * 0.96));
 
@@ -1043,8 +1044,10 @@
     const cols = Math.floor(width / cellW);
     const rows = Math.floor(height / cellH);
     const count = cols * rows;
-    const unitX = cellW / width;
-    const unitY = cellH / width;
+    const unitX = cellW / sceneW;
+    const unitY = cellH / sceneW;
+    const offC = Math.round((cols - sceneW / cellW) / 2);
+    const offR = Math.round((rows - sceneW * BASE_H / BASE_W / cellH) / 2);
     const cellArea = unitX * unitY;
 
     const chars = Array.from(new Set((" " + RAMPS.join("")).split(""))).sort();
@@ -1104,8 +1107,8 @@
 
     const auraLight = new Float32Array(count);
     const splatToCell = (px, py, val) => {
-      const c = Math.floor((0.5 + px) / unitX);
-      const r = Math.floor((HALF - py) / unitY);
+      const c = Math.floor((0.5 + px) / unitX) + offC;
+      const r = Math.floor((HALF - py) / unitY) + offR;
       if (c >= 0 && c < cols && r >= 0 && r < rows) {
         auraLight[r * cols + c] += val;
       }
@@ -1136,9 +1139,9 @@
     const smokeDelay = new Float32Array(count);
 
     for (let r = 0; r < rows; r++) {
-      const sy = (r + 0.5) * unitY;
+      const sy = (r - offR + 0.5) * unitY;
       for (let c = 0; c < cols; c++) {
-        const sx = (c + 0.5) * unitX;
+        const sx = (c - offC + 0.5) * unitX;
         const idx = r * cols + c;
         const x = sx;
         const y = sy;
@@ -1154,7 +1157,8 @@
         const density = smoothstep(SMOKE_COVER[0], SMOKE_COVER[1], fbm(x * 1.1 + 0.6 * w1, y * 0.8, 4, 41));
         const aura = Math.sqrt(clamp(auraBlurred[idx] / p995, 0, 1));
         const envelope = SMOKE_AURA * Math.pow(aura, 0.8) * smoothstep(1.95, 1.40, y) + SMOKE_TOP * smoothstep(0.50, 0.0, y);
-        smokeStrength[idx] = SMOKE_LIGHT * density * envelope;
+        const side = offC > 0 ? 0.25 * smoothstep(0.35, 0.8, Math.abs(x - 0.5)) : 0;
+        smokeStrength[idx] = SMOKE_LIGHT * density * (envelope + side);
 
         const tint = fbm(x * 2.0 + 9.0, y * 2.0, 3, 43);
         const baseC = mixColor(SMOKE_COPPER, SMOKE_ROSE, smoothstep(0.35, 0.65, tint));
@@ -1216,8 +1220,8 @@
     const pixels = imgData.data;
 
     const splatPoint = (wx, wy, r, g, b, grp) => {
-      const c = Math.floor((0.5 + wx) / unitX);
-      const row = Math.floor((HALF - wy) / unitY);
+      const c = Math.floor((0.5 + wx) / unitX) + offC;
+      const row = Math.floor((HALF - wy) / unitY) + offR;
       if (c >= 0 && c < cols && row >= 0 && row < rows) {
         const idx = row * cols + c;
         lightBuf[idx * 3] += r;
@@ -1229,8 +1233,8 @@
 
     const drawStar = (wx, wy, tw) => {
       if (tw <= 0.05) return;
-      const c0 = Math.floor((0.5 + wx) / unitX);
-      const r0 = Math.floor((HALF - wy) / unitY);
+      const c0 = Math.floor((0.5 + wx) / unitX) + offC;
+      const r0 = Math.floor((HALF - wy) / unitY) + offR;
       if (c0 < 0 || c0 >= cols || r0 < 0 || r0 >= rows) return;
       const arms = [
         [0, 0, 1.0],
@@ -1416,8 +1420,8 @@
               const wx = w[0] + origin[0];
               const wy = w[1] + origin[1];
               const wz = w[2] + origin[2];
-              const c = Math.floor((0.5 + wx) / unitX);
-              const r = Math.floor((HALF - wy) / unitY);
+              const c = Math.floor((0.5 + wx) / unitX) + offC;
+              const r = Math.floor((HALF - wy) / unitY) + offR;
               if (c < 0 || c >= cols || r < 0 || r >= rows) continue;
               const cell = r * cols + c;
               const nrm = vecMat([lily.antherNrm[i * 3], lily.antherNrm[i * 3 + 1], lily.antherNrm[i * 3 + 2]], matrix);
@@ -1601,17 +1605,14 @@
   let confirmStep = 0;
 
   function resize() {
-    const vw = window.innerWidth;
-    const vh = window.innerHeight;
-    const scale = Math.min(vw / BASE_W, vh / BASE_H);
-    const w = Math.max(240, Math.round(BASE_W * scale));
-    const h = Math.max(426, Math.round(BASE_H * scale));
+    const w = window.innerWidth;
+    const h = window.innerHeight;
     canvas.width = w;
     canvas.height = h;
     engine = createEngine(w, h);
     if (!started) {
       ctx.fillStyle = "#040203";
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.fillRect(0, 0, w, h);
     }
   }
 
@@ -1635,6 +1636,9 @@
     }
     if (started) return;
     started = true;
+    if (window.matchMedia("(pointer: fine)").matches) {
+      document.documentElement.requestFullscreen?.().catch(() => {});
+    }
     afterBloomMessage.classList.remove("visible");
     startOverlay.classList.add("hidden");
     startTime = performance.now();
